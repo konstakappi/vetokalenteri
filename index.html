@@ -1,0 +1,180 @@
+
+<h2 class="sr-only" style="position:absolute;left:-9999px">Vedonlyöntikirjanpito – syötä vedot ja seuraa tuloksia</h2>
+<div style="padding: 1rem 0; max-width: 680px;">
+
+<div style="display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 1.5rem;">
+  <div style="background:var(--color-background-secondary); border-radius:var(--border-radius-md); padding: 0.875rem; text-align:center;">
+    <div style="font-size:12px; color:var(--color-text-secondary); margin-bottom:4px;">Vedot</div>
+    <div style="font-size:22px; font-weight:500;" id="stat-total">0</div>
+  </div>
+  <div style="background:var(--color-background-secondary); border-radius:var(--border-radius-md); padding: 0.875rem; text-align:center;">
+    <div style="font-size:12px; color:var(--color-text-secondary); margin-bottom:4px;">Voitot</div>
+    <div style="font-size:22px; font-weight:500; color:var(--color-text-success);" id="stat-wins">0</div>
+  </div>
+  <div style="background:var(--color-background-secondary); border-radius:var(--border-radius-md); padding: 0.875rem; text-align:center;">
+    <div style="font-size:12px; color:var(--color-text-secondary); margin-bottom:4px;">Häviöt</div>
+    <div style="font-size:22px; font-weight:500; color:var(--color-text-danger);" id="stat-losses">0</div>
+  </div>
+  <div style="background:var(--color-background-secondary); border-radius:var(--border-radius-md); padding: 0.875rem; text-align:center;">
+    <div style="font-size:12px; color:var(--color-text-secondary); margin-bottom:4px;">Tuotto</div>
+    <div style="font-size:22px; font-weight:500;" id="stat-profit">0 €</div>
+  </div>
+</div>
+
+<div style="background:var(--color-background-primary); border:0.5px solid var(--color-border-tertiary); border-radius:var(--border-radius-lg); padding:1.25rem; margin-bottom:1.25rem;">
+  <div style="font-size:14px; font-weight:500; margin-bottom:1rem;">Lisää uusi veto</div>
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:10px;">
+    <div>
+      <label style="font-size:12px; color:var(--color-text-secondary); display:block; margin-bottom:4px;">Peli / tapahtuma</label>
+      <input type="text" id="inp-game" placeholder="esim. Chelsea – Arsenal" style="width:100%; box-sizing:border-box;">
+    </div>
+    <div>
+      <label style="font-size:12px; color:var(--color-text-secondary); display:block; margin-bottom:4px;">Veto</label>
+      <input type="text" id="inp-bet" placeholder="esim. Chelsea voittaa" style="width:100%; box-sizing:border-box;">
+    </div>
+  </div>
+  <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px; margin-bottom:1rem;">
+    <div>
+      <label style="font-size:12px; color:var(--color-text-secondary); display:block; margin-bottom:4px;">Panos (€)</label>
+      <input type="number" id="inp-stake" placeholder="10" min="0" step="0.01" style="width:100%; box-sizing:border-box;">
+    </div>
+    <div>
+      <label style="font-size:12px; color:var(--color-text-secondary); display:block; margin-bottom:4px;">Kerroin</label>
+      <input type="number" id="inp-odds" placeholder="2.50" min="1" step="0.01" style="width:100%; box-sizing:border-box;">
+    </div>
+    <div>
+      <label style="font-size:12px; color:var(--color-text-secondary); display:block; margin-bottom:4px;">Potentiaalinen voitto</label>
+      <div style="height:36px; display:flex; align-items:center; font-size:14px; font-weight:500;" id="potential-win">— €</div>
+    </div>
+  </div>
+  <button id="btn-add" style="width:100%;">Lisää veto</button>
+</div>
+
+<div id="bets-container"></div>
+
+</div>
+
+<style>
+#bets-container { display: flex; flex-direction: column; gap: 8px; }
+.bet-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; }
+.bet-card.won { border-left: 3px solid var(--color-border-success); }
+.bet-card.lost { border-left: 3px solid var(--color-border-danger); }
+.bet-card.pending { border-left: 3px solid var(--color-border-secondary); }
+.bet-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.bet-actions { display: flex; gap: 6px; }
+.badge { font-size: 11px; padding: 3px 8px; border-radius: var(--border-radius-md); font-weight: 500; }
+.badge-won { background: var(--color-background-success); color: var(--color-text-success); }
+.badge-lost { background: var(--color-background-danger); color: var(--color-text-danger); }
+.badge-pending { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+.btn-sm { font-size: 12px; padding: 4px 10px; }
+</style>
+
+<script>
+let bets = [];
+try {
+  const saved = localStorage.getItem('bets_v1');
+  if (saved) bets = JSON.parse(saved);
+} catch(e) {}
+
+function save() {
+  try { localStorage.setItem('bets_v1', JSON.stringify(bets)); } catch(e) {}
+}
+
+function calcPotential() {
+  const stake = parseFloat(document.getElementById('inp-stake').value) || 0;
+  const odds = parseFloat(document.getElementById('inp-odds').value) || 0;
+  const el = document.getElementById('potential-win');
+  if (stake > 0 && odds > 1) {
+    el.textContent = (stake * odds).toFixed(2) + ' €';
+  } else {
+    el.textContent = '— €';
+  }
+}
+
+document.getElementById('inp-stake').addEventListener('input', calcPotential);
+document.getElementById('inp-odds').addEventListener('input', calcPotential);
+
+document.getElementById('btn-add').addEventListener('click', () => {
+  const game = document.getElementById('inp-game').value.trim();
+  const bet = document.getElementById('inp-bet').value.trim();
+  const stake = parseFloat(document.getElementById('inp-stake').value);
+  const odds = parseFloat(document.getElementById('inp-odds').value);
+  if (!game || !bet || !stake || !odds || stake <= 0 || odds <= 1) {
+    alert('Täytä kaikki kentät oikein (kerroin > 1, panos > 0).');
+    return;
+  }
+  bets.unshift({ id: Date.now(), game, bet, stake, odds, status: 'pending', date: new Date().toLocaleDateString('fi-FI') });
+  save();
+  ['inp-game','inp-bet','inp-stake','inp-odds'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('potential-win').textContent = '— €';
+  render();
+});
+
+function setStatus(id, status) {
+  const b = bets.find(x => x.id === id);
+  if (b) { b.status = status; save(); render(); }
+}
+
+function deleteBet(id) {
+  bets = bets.filter(x => x.id !== id);
+  save();
+  render();
+}
+
+function render() {
+  const total = bets.length;
+  const wins = bets.filter(b => b.status === 'won').length;
+  const losses = bets.filter(b => b.status === 'lost').length;
+  let profit = 0;
+  bets.forEach(b => {
+    if (b.status === 'won') profit += b.stake * b.odds - b.stake;
+    if (b.status === 'lost') profit -= b.stake;
+  });
+
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-wins').textContent = wins;
+  document.getElementById('stat-losses').textContent = losses;
+  const profEl = document.getElementById('stat-profit');
+  profEl.textContent = (profit >= 0 ? '+' : '') + profit.toFixed(2) + ' €';
+  profEl.style.color = profit > 0 ? 'var(--color-text-success)' : profit < 0 ? 'var(--color-text-danger)' : 'var(--color-text-primary)';
+
+  const container = document.getElementById('bets-container');
+  if (bets.length === 0) {
+    container.innerHTML = '<div style="text-align:center; color:var(--color-text-tertiary); padding: 2rem; font-size:14px;">Ei vielä vetoja. Lisää ensimmäinen veto yllä.</div>';
+    return;
+  }
+
+  container.innerHTML = bets.map(b => {
+    const potential = (b.stake * b.odds).toFixed(2);
+    const statusLabel = b.status === 'won' ? 'Voitto' : b.status === 'lost' ? 'Häviö' : 'Avoin';
+    const badgeClass = b.status === 'won' ? 'badge-won' : b.status === 'lost' ? 'badge-lost' : 'badge-pending';
+    return `<div class="bet-card ${b.status}">
+      <div class="bet-row">
+        <div style="flex:1; min-width:0;">
+          <div style="font-weight:500; font-size:14px; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${b.game}</div>
+          <div style="font-size:13px; color:var(--color-text-secondary);">${b.bet}</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+          <span class="badge ${badgeClass}">${statusLabel}</span>
+        </div>
+      </div>
+      <div style="display:flex; gap:16px; margin-top:10px; flex-wrap:wrap;">
+        <span style="font-size:12px; color:var(--color-text-secondary);">Panos: <strong style="color:var(--color-text-primary);">${b.stake.toFixed(2)} €</strong></span>
+        <span style="font-size:12px; color:var(--color-text-secondary);">Kerroin: <strong style="color:var(--color-text-primary);">${b.odds.toFixed(2)}</strong></span>
+        <span style="font-size:12px; color:var(--color-text-secondary);">Pot. voitto: <strong style="color:var(--color-text-primary);">${potential} €</strong></span>
+        <span style="font-size:12px; color:var(--color-text-tertiary);">${b.date}</span>
+      </div>
+      ${b.status === 'pending' ? `<div style="display:flex; gap:6px; margin-top:10px;">
+        <button class="btn-sm" onclick="setStatus(${b.id},'won')">Voitto</button>
+        <button class="btn-sm" onclick="setStatus(${b.id},'lost')">Häviö</button>
+        <button class="btn-sm" onclick="deleteBet(${b.id})" style="margin-left:auto; color:var(--color-text-danger);">Poista</button>
+      </div>` : `<div style="display:flex; gap:6px; margin-top:10px;">
+        <button class="btn-sm" onclick="setStatus(${b.id},'pending')" style="font-size:11px; color:var(--color-text-secondary);">Palauta avoimeksi</button>
+        <button class="btn-sm" onclick="deleteBet(${b.id})" style="margin-left:auto; color:var(--color-text-danger);">Poista</button>
+      </div>`}
+    </div>`;
+  }).join('');
+}
+
+render();
+</script>
